@@ -623,32 +623,28 @@ delete the marked text instead of keeping both ways.
   `heading` instead of the slot.
 - **Rows of similar items** (four facts, five tiles, three steps, two plans): put them in a small
   CMS collection and a library section that repeats it. Static siblings have to be styled one by one
-  (`…container`, `…container:1`, `…container:2` each), and components added with `component_add`
-  don't inherit the shared styles: a paragraph renders as a bare `<p>`. Give each one its
-  `inherits` with `component_style_edit` afterwards – `["heading"]` for a heading, `["text"]` for
-  a paragraph, `["button"]` for a button, `["richtext"]` for a richtext. Passing `"inherits"` in
-  the `component_add` **props** does not work: it is stored as a data string (`"[\"text\"]"`) and
-  ignored. An icon in a button needs its own `width`/`height` (16px), or it fills the button on
-  mobile. *(Flipsite gap – remove when fixed)*
+  (`…container`, `…container:1`, `…container:2` each). *(Flipsite gap – remove when fixed,
+  flipsite/editor#2011)* Components added with `component_add`, also the ones nested in its
+  props, inherit the shared style of their type; set `inherits` with `component_style_edit`, not
+  in props.
 - **A list in two columns read top to bottom** (01–06 left, 07–11 right): keep the items in order
   and give the repeat container `@md { grid-template-columns: 1fr 1fr; grid-template-rows:
   repeat(<half>, auto); grid-auto-flow: column }`.
-- **Style values are often presets:** *(Flipsite gap – remove when fixed)* `order` (-9999/0/9999), `object-position` (center, top,
+- **Style values are often presets:** *(Flipsite gap – remove when fixed, flipsite/editor#2014)* `order` (-9999/0/9999), `object-position` (center, top,
   bottom, left, right), `line-height`, `letter-spacing`, `font-family` (headings, body, body-bold,
   mono). The error lists the allowed values; pick the nearest.
-- **Code in text:** *(Flipsite gap – remove when fixed)* CMS text fields and paragraphs drop anything that looks like an HTML tag, also
-  in backticks (`<script …>` disappears). Show code in a richtext `codeBlock` (a `richtext` CMS
-  field keeps the tags). A one-line snippet in a narrow card overflows it: style
+- **Code in text:** a `<script …>` in a paragraph or CMS text field is shown as text; put a
+  short snippet in backticks for inline code, a longer one in a richtext `codeBlock`. A codeBlock
+  in a narrow card widens it: *(Flipsite gap – remove when fixed, flipsite/editor#2016)* style
   `….richtext.codeBlock` with `overflow: hidden`, `white-space: pre`, `max-width: 100%`, and the
   `richtext` and the card `min-width: 0`.
-- **Extras on some items of a list** *(Flipsite gap – remove when fixed)* (a button on step 1 only, a code box on step 2, a note): add
+- **Extras on some items of a list** *(Flipsite gap – remove when fixed, flipsite/editor#2015)* (a button on step 1 only, a code box on step 2, a note): add
   optional fields to the collection and the components to the repeated item, and give each one
   `_options.render: { filterField: "<field>", filterType: "notEmpty" }` – a button bound to an
   empty field still renders as an empty coloured box.
 - **Rows under a list** *(Flipsite gap – remove when fixed)* (a "Works with …" line, an "OR" rule, a second call to action): add a
   container after the list's container with `margin-top` negative to close the section gap.
-  `divider`s inside `component_add` props are dropped like empty containers; add them with their
-  own `component_add`, and style them as a line (`height: 1px`, `background-color`, `flex-grow: 1`).
+  A `divider` is a line; for a rule beside a word give it `height: 1px` and `flex-grow: 1`.
 - **Two columns under one heading:** when the original's heading runs across the full width above
   both columns, don't use a text+image library section (it puts the heading in one column, 4 lines
   instead of 2). Build eyebrow+heading (`_componentSectionLibrary1` instance) above a `display:
