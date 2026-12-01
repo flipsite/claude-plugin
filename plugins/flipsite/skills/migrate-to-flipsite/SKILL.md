@@ -385,9 +385,9 @@ is complete, but it is the block markup: parse the rendered page instead, it has
   form placeholders, hidden sample descriptions) arrive as `{ el: "<English>", en: "<English>" }`
   without the other languages. After building, `component_get` each section and set them per
   language (`link.text`, `link.sr`, `_attr.placeholder`, the footer's copyright paragraph).
-- **Titles:** *(Flipsite gap – remove when fixed)* Flipsite appends " (In English)" / " (Auf Deutsch)" to the `<title>` of every
-  non-main language, also to an explicit title – keep titles of those languages ≤ ~45 characters.
-  Give template pages a title per language: `{ en: "{page.heading} - Hotel Name", … }`.
+- **Titles:** give template pages a title per language: `{ en: "{page.heading} - Hotel Name", … }`. A title a page has of its
+  own in a language is used as written; only generated titles end with " (In English)" – `site_edit({ titleInLanguage: false })`
+  turns that off.
 - **Alt texts** are one string per asset: write them in the main language.
 - **Check the rendered pages with `curl`**, not the Chrome tools: Chrome auto-translates pages to
   the browser language, so `get_page_text` and screenshots of `/de/` can show English.
