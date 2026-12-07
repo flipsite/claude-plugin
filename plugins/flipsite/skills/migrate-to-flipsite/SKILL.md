@@ -571,8 +571,7 @@ delete the marked text instead of keeping both ways.
   "<cta>.container.container:1", props: { "button:1": null } }`.
 - **Contact form fields:** *(Flipsite gap – remove when fixed)* `contact-form` has first name, last name, email, phone and message.
   Rename labels **and** `_attr.name`/`id`/`for` to match the original form, and delete fields it
-  didn't have. Its message `textarea` has `name: "name"` (the same as the name field): set it to
-  `message`. Its phone placeholder is a Finnish number; replace it per language. A consent
+  didn't have. Its phone placeholder is a Finnish number; replace it per language. A consent
   checkbox (GDPR line of Contact Form 7) is a `layout-h` with a `checkbox` (`_attr.name`, `id`,
   `required`) and a `label` (`_attr.for`) – `component_add` of a checkbox alone has no label.
   The fields are children of `form.container:N`, read the paths with `component_get`.
