@@ -297,6 +297,13 @@ is complete, but it is the block markup: parse the rendered page instead, it has
   list the decision in the report.
 - **Videos** from the site itself (`/video/*.mp4`) import directly when under 10 MB; add a `video`
   component with its `poster`.
+- **YouTube embeds need a poster** *(Flipsite gap – remove when fixed, flipsite/editor#2208)*: with
+  `loading: "lazy"` (the library default) the poster is ignored and the embed is a black box until it
+  scrolls into view. Set `loading: "onclick"`, `poster.value` (the original's thumbnail, or
+  `https://i.ytimg.com/vi/<id>/maxresdefault.jpg` imported as an asset) and `playIcon.value`
+  (`bootstrap-icons/play-circle-fill.svg`). Style the youtube component `position: relative` and its
+  `.playIcon` `position: absolute; top/right/bottom/left: 0; margin: auto; width/height: 72px;
+  z-index: 10; color: #ffffff`.
 
 ### Wix
 
@@ -669,6 +676,16 @@ delete the marked text instead of keeping both ways.
 - **Text and card colours of the original:** body text follows the theme's gray scale; set
   `shared:text` and `shared:richtext.p` `color` (and `@dark`) to the original's text colour, and the
   `[style=card]` `background-color` of the card containers to the original's card colour.
+- **Tinted page backgrounds** (cream, sand, pale blue) *(Flipsite gap – remove when fixed,
+  flipsite/editor#1787)*: steps l1–l3 of every scale are almost neutral whatever the hue, so the
+  `tint` and `gray` section backgrounds and the scale-based card and button borders look cold and
+  unfinished next to them. Set `pageBackground` to the original's hex, and give the alternate
+  sections (`component_style_edit` on the section, `background-color`), `shared:card` and the
+  muted button (`shared:button` `[btn=muted]`) borders hex colours of the same hue. A hex set in
+  light mode is copied into `@dark` *(flipsite/editor#2208)*: pass `@dark` in the same call, or dark
+  sections get white-on-white buttons. On a `primary` band with `appearance: dark`, set the eyebrow
+  (`shared:eyebrow` `@dark color: #ffffff/75`) and the intro text (`@dark color: #ffffff/85`):
+  their defaults put the primary text colour on the primary fill.
 - **Errors without a message** (`Error POSTing to endpoint:`, `ECONNREFUSED`, "not connected"):
   the server or the network was down and the answer doesn't say whether the write happened. List
   first (`cms_items_list`, `redirects_list`, `sections_list`) and resend only what is missing.
