@@ -730,7 +730,7 @@ delete the marked text instead of keeping both ways.
    page in the preview and in the original, and compare `og:image`, `og:title`,
    `og:description`, the favicon and `theme-color`
    (`grep -oiE '<(meta[^>]*(og:|theme-color)[^>]*|link[^>]*icon[^>]*)>'`). No `<link rel="icon">`
-   means the site's `favicon` isn't set.
+   means the site's `favicon` isn't set. *(Flipsite gap – remove when fixed, flipsite/editor#2225)*
 2. **Measure, don't eyeball.** Run the layout probe on the original page and on the preview of
    the same page, and compare the lines section by section. Two ways, the same output:
    - **Without a browser extension (default, works for everyone):**
