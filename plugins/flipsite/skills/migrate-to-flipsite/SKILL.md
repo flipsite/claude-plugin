@@ -438,7 +438,15 @@ Work in this order:
    `primary` without `gray` replaces a gray you set before. Pass `gray` in the same call. *(Flipsite gap – remove when fixed)*
 2. **Assets** – logo, favicon and the images of the pages in scope. Use `assets_import_many` with
    the original URLs (prefer the full-size file, not `-300x200` WordPress thumbnails). Keep the
-   alt texts. Collect the new asset ids per original URL. On WordPress:
+   alt texts. Collect the new asset ids per original URL. Then set the site's `favicon` (the
+   largest of the original's `<link rel="icon">` / `apple-touch-icon`, a square PNG of 180 px or
+   more; Flipsite makes the small sizes), its default `share` image (the home page's `og:image`,
+   1200×630) and `themeColor` (the original's `<meta name="theme-color">`) with `site_edit`:
+   a new site has none of them, and importing the files doesn't set them. When the original has
+   no favicon or share image (a new site, a redesign), make them: the logo mark on a transparent
+   square for the favicon, and the logo, a headline and the brand colours on 1200×630 for the share
+   image. Render HTML with headless Playwright and upload the files with `assets_upload_url`.
+   On WordPress:
    - Stripping the `-WxH` suffix gives the original upload, which can be over the 10 MB import
      limit (10–20 MB camera files are common). `curl -sI` every URL first – **at most 4 in
      parallel**: hundreds of requests at 16 parallel got the client's IP blocked by the origin's
@@ -719,8 +727,10 @@ delete the marked text instead of keeping both ways.
 
 1. `page_check` on every page and `site_check`; fix everything they report.
    Neither checks share data: `curl` the home page, one normal page and one item of each template
-   page in the preview and in the original, and compare `og:image`, `og:title` and
-   `og:description` (`grep -oiE '<meta[^>]*og:[^>]*>'`).
+   page in the preview and in the original, and compare `og:image`, `og:title`,
+   `og:description`, the favicon and `theme-color`
+   (`grep -oiE '<(meta[^>]*(og:|theme-color)[^>]*|link[^>]*icon[^>]*)>'`). No `<link rel="icon">`
+   means the site's `favicon` isn't set.
 2. **Measure, don't eyeball.** Run the layout probe on the original page and on the preview of
    the same page, and compare the lines section by section. Two ways, the same output:
    - **Without a browser extension (default, works for everyone):**
