@@ -1,12 +1,14 @@
-# Make your WordPress site faster, better for SEO and easier to manage
+# Make your website faster, better for SEO and easier to manage
 
-A Claude Code plugin that rebuilds an existing website, usually WordPress, on
+A Claude Code plugin that rebuilds an existing website (WordPress, Wix, Figma Sites, Webflow, Framer, Squarespace or hand-made) on
 [Flipsite](https://flipsite.io), and can show you the PageSpeed (Lighthouse) score of the original and the result side by side.
 
 Ask Claude in your own words:
 
 - *"Our WordPress site is slow, can you make it faster?"*
 - *"Improve the SEO and the Lighthouse score of example.com."*
+- *"Figma Sites is closing. Move my portfolio to Flipsite."*
+- *"Get our site off Wix, we want to own our content."*
 - *"We fail Core Web Vitals. What can we do?"*
 - *"I want to edit our news and team members without breaking the layout."*
 - *"Move example.com to Flipsite."* or `/migrate-to-flipsite example.com`
@@ -34,8 +36,10 @@ say so.
 
 WordPress sites made with the block editor or the classic editor, page builders such as Elementor,
 Divi and WPBakery (read from the rendered pages), custom post types, Yoast SEO and Rank Math titles
-and descriptions, and Polylang or WPML translations. Sites that aren't WordPress work too: the
-plugin reads the sitemap and the pages.
+and descriptions, and Polylang or WPML translations. Sites that aren't WordPress work too: Wix
+(including the Restaurants menus app), Figma Sites and Next.js sites have been migrated with it, and
+Webflow, Framer, Squarespace and hand-made sites are read the same way, from the sitemap and the
+rendered pages.
 
 ## Install
 
