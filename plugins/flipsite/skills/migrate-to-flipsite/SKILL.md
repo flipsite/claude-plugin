@@ -591,7 +591,6 @@ Work in this order:
    after the whole payload: split before sending. *(Flipsite gap – remove when fixed, flipsite/editor#1987)*
    Section names become ids with their punctuation (`planting-seeds,-preserving-heritage`): name
    sections without commas and apostrophes. *(Flipsite gap – remove when fixed, flipsite/editor#1989)*
-   `cms_items_create` answers with every item in full: create big batches once and don't repeat. *(Flipsite gap – remove when fixed, flipsite/editor#1956, #1972)*
    A news archive is the biggest token cost of a migration (69 posts ≈ 200 KB of richtext, all of it
    printed and retyped as tool arguments): write the items to one JSON file in the scratchpad
    (richtext as block arrays, localized fields as `{ "fi": …, "en": … }`), fix the content in the
