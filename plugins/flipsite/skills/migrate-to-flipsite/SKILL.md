@@ -515,7 +515,9 @@ Work in this order:
 1. **Theme** – take colours (CSS variables, buttons, links, header background) and fonts
    (Google Fonts links, `font-family`) from the original. `theme_get` → `theme_edit`. WordPress
    themes often inline their CSS through a cache plugin (`wp-content/litespeed/css/…`): download
-   the stylesheets and count `#rrggbb` and `font-family`. When `theme_edit` warns that text on a
+   the stylesheets and count `#rrggbb` and `font-family`. A system font stack (`PingFang SC`,
+   `-apple-system`, `Segoe UI`) is not a Google font: don't pick a CJK Google font for it (~1 MB,
+   see Step 8), pick a small Latin family. When `theme_edit` warns that text on a
    colour isn't readable, take the darker colour it suggests (better accessibility than the
    original) – then read the answer again: the suggestion can itself still warn, and setting
    `primary` without `gray` replaces a gray you set before. Pass `gray` in the same call. *(Flipsite gap – remove when fixed)*
@@ -906,10 +908,26 @@ both sites the same way, mobile, and compare.
    (without a key the shared quota is often used up; don't read API keys from the user's
    environment). With Chrome tools, wait ~50 s and take a screenshot (`get_page_text` returns the
    report's CSS, not the scores). Otherwise ask the user to read the four scores off the pages.
+   With Node installed, the Lighthouse CLI is quicker and has no quota: `npx -y lighthouse@12 <url>
+   --form-factor=mobile --output=json --output-path=out.json --quiet
+   --chrome-flags="--headless=new"`. Run it twice per site (the first run warms the image cache)
+   and read `categories.*.score`, `largest-contentful-paint` and the bytes per `resourceType` of
+   `network-requests`.
 2. **Note on SEO:** a Flipsite preview is hidden from search engines (`noindex`), so its SEO score
    is always low and only becomes comparable once the site is published. Say this next to the
    table; compare Performance, Accessibility and Best Practices.
-3. If the preview can't be measured (login wall, PageSpeed errors), say so and offer to publish to
+3. **Fix what the report finds before reporting it**, then measure again. The usual finds:
+   - Fonts heavier than the images: a CJK Google font (Noto Sans SC/JP/KR) is ~1 MB in dozens of
+     slices and makes LCP several seconds slower. When the original uses the system font
+     (`PingFang SC`, `Microsoft YaHei`, `Hiragino`), pick a small Latin family (Inter) in
+     `theme_edit`: CJK text falls back to the system font through `system-ui`. There is no
+     "system font" option *(Flipsite gap – remove when fixed, flipsite/editor#2282)*.
+   - Load fewer weights: only the ones the design uses.
+   - `color-contrast`: muted footer and caption colours of the original often miss 4.5:1; take
+     the nearest colour that passes and say so.
+   - Images twice too large in `uses-responsive-images`: give the image the width it is shown at
+     (`component_style_edit` `image: { width }`).
+4. If the preview can't be measured (login wall, PageSpeed errors), say so and offer to publish to
    a Flipsite subdomain – **ask before publishing**, since the content belongs to the original owner.
 
 ## Finish
