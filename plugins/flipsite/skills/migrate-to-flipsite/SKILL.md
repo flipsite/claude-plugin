@@ -115,7 +115,7 @@ Detect and report:
   Dated posts (`/2024/05/name/`) need one redirect each. Custom post types usually keep their path
   (`/foundations/<slug>/`) – give the template page the same prefix. Flipsite slugs have only
   `a-z 0-9 -`: a CPT like `van_sales` becomes `vansales/:slug` (`slugsAdjusted`), and emoji slugs
-  (`…-%f0%9f%8c%bf/`) lose the emoji – add a redirect from each old address. *(Flipsite gap – remove when fixed)*
+  (`…-%f0%9f%8c%bf/`) lose the emoji – add a redirect from each old address. *(Flipsite gap – remove when fixed, flipsite/editor#1960)*
 - **Dead internal links:** old posts link to pages that no longer exist (`/local-tours/`). `curl`
   every internal link target once; point dead ones to the closest current page instead of
   copying a 404. Strip newsletter/ad tracking wrappers (`r20.rs6.net`, `eot.…/f/a/…`, `fbclid`)
@@ -194,7 +194,7 @@ module, not with regexes.
 - **Backgrounds live in CSS, not in `<img>`:** section, slide and hero backgrounds are
   `background-image:url(…)` in inline `<style>` blocks (`.et_pb_section_3{…}`, `.et_pb_slide_1{…}`,
   `.elementor-element-ab12cd{…}`). Collect them per page – they are the page-header photos.
-- **Video backgrounds and shape dividers** *(Flipsite gap – remove when fixed)* can be rebuilt – don't swap them for a still photo:
+- **Video backgrounds and shape dividers** *(Flipsite gap – remove when fixed, flipsite/editor#1962)* can be rebuilt – don't swap them for a still photo:
   - Video: download it, make it fit the 10 MB limit without sound
     (`ffmpeg -i in.mp4 -an -vf scale=1600:-2 -c:v libx264 -preset slow -crf 30 -pix_fmt yuv420p
     -movflags +faststart out.mp4`; a 76 MB 4K clip of 30 s became 7.5 MB), upload it with
@@ -238,7 +238,7 @@ module, not with regexes.
     space-between`.
   - Check it with Playwright. After a click on the arrow, the gallery's `scrollLeft` must change.
     Its `offsetHeight - clientHeight` must be 0, which means no scrollbar.
-- **Hero sliders** *(Flipsite gap – remove when fixed)* (several photos with captions that fade into
+- **Hero sliders** *(Flipsite gap – remove when fixed, flipsite/editor#1962)* (several photos with captions that fade into
   each other) have no Flipsite component. Rebuild them with page code
   (`site_code_edit({ pageId, headEnd/bodyEnd })`, a paid-plan feature) and `_attr.id`s on components:
   - Hero slider (Slider Revolution `rs-slide`, Divi/Elementor sliders): read the slides' images,
@@ -252,9 +252,12 @@ module, not with regexes.
     zooms it, and `@media (prefers-reduced-motion: reduce)` shows only the first slide.
   - An autoplaying testimonial or logo slider needs page code for the autoplay only (paused on
     hover, off with reduced motion). Build the carousel itself as above.
-- **Sticky header** *(Flipsite gap – remove when fixed)* (the menu stays on top when scrolling): there is no setting; give the header's
-  navigation section `position: sticky; top: 0; z-index: 50; background-color` with
-  `component_style_edit`. A header that changes when scrolled (smaller logo) needs page code.
+- **Sticky header** (the menu stays on top when scrolling): there is no setting *(Flipsite gap –
+  remove when fixed, flipsite/editor#1962)*; give the header's navigation section `position:
+  sticky; top: 0; z-index: 50; background-color` with `component_style_edit`. A header that
+  changes when scrolled (smaller logo, a shadow) uses the states `:scroll` (the page is scrolled)
+  or `:stuck` (the sticky section is stuck), no page code. Give anchor targets
+  `scroll-margin-top` of the header's height.
 - **Scroll-in animations** (texts and images fade and rise as they come into view, common on
   Figma Sites, Framer and Webflow) can be rebuilt. First measure the original with Playwright: read
   the `opacity` and `transform` of an element below the fold (and of its parents) on load, then
@@ -273,7 +276,7 @@ module, not with regexes.
 - **Repeated blocks** that the builder pastes into many pages ("Opening & Closing Dates",
   "Further information" with phone/email/contact form) – build them once and copy them with
   `section_create({ duplicate: "<section id>", pageId })` instead of creating each from the library.
-- **Menus** *(Flipsite gap – remove when fixed)* are independent of the URL structure in WordPress (dropdown parents are often only
+- **Menus** *(Flipsite gap – remove when fixed, flipsite/editor#1958)* are independent of the URL structure in WordPress (dropdown parents are often only
   labels), but Flipsite dropdowns list the pages nested under a parent slug. Keep the original flat
   URLs and use a flat menu of the main pages (`_options.pages`), with the rest in footer columns;
   don't move pages to nested slugs just to get a dropdown.
@@ -438,8 +441,8 @@ is complete, but it is the block markup: parse the rendered page instead, it has
   `text.value`, `icon: null`) and `component_add` the others – `component_edit` can't add siblings.
 - **Reservations:** keep OpenTable/Resy/phone as on the original; a Google map is the
   `contact-overview` section with `iframeSrc: "https://www.google.com/maps?q=<name, address>&output=embed"`.
-  Create the `contact` collection first (`sampleId: "contact"`) and **don't pass the `collection`
-  prop** – it replaces the card container (flipsite/editor#1575) *(Flipsite gap – remove when fixed)*.
+  Create the `contact` collection first (`sampleId: "contact"`) and pass it as the `collection`
+  prop.
 - **Opening hours** go in the `opening-hours` collection; times render in the format of the page's
   language (12-hour in US English), and Settings > Localization sets another per language. Originals often
   disagree with themselves (the hero says "Tue–Sun 12–9", the footer "Tue–Sat 12–10, Sun 1–9"):
@@ -456,7 +459,7 @@ is complete, but it is the block markup: parse the rendered page instead, it has
   pages, migrated once with three texts each.
 - **Site languages:** `site_create` takes one `language` (the main one, the one without a URL
   prefix); add the others with `site_edit({ languages })` in a call of its own, before any
-  per-language `title`/`description` (they are checked against the languages already there). *(Flipsite gap – remove when fixed)*
+  per-language `title`/`description` (they are checked against the languages already there). *(Flipsite gap – remove when fixed, flipsite/editor#1954)*
   Confirm the languages with the user (it is in the scope question).
 - **Keep every language's URL:** `page_create` with the main language's slug, then
   `page_edit({ slug: { en: "en/our-rooms", de: "de/unsere-zimmer" } })` – the default is
@@ -467,7 +470,7 @@ is complete, but it is the block markup: parse the rendered page instead, it has
   `body` (the `blog` sample makes only heading/description localizable). A post that exists in one
   language gets a `languages` field (`["el"]`) so it isn't listed or linked in the others.
   Quotes (reviews) stay in their original language: a non-localizable field.
-- **Built-in texts of library sections** *(Flipsite gap – remove when fixed)* ("Read more", screen reader texts, the copyright line,
+- **Built-in texts of library sections** *(Flipsite gap – remove when fixed, flipsite/editor#1950)* ("Read more", screen reader texts, the copyright line,
   form placeholders, hidden sample descriptions) arrive as `{ el: "<English>", en: "<English>" }`
   without the other languages. After building, `component_get` each section and set them per
   language (`link.text`, `link.sr`, `_attr.placeholder`, the footer's copyright paragraph).
@@ -516,7 +519,7 @@ Work in this order:
    family `system-ui` in `theme_edit`, not a CJK Google font (~1 MB, see Step 8). When `theme_edit` warns that text on a
    colour isn't readable, take the darker colour it suggests (better accessibility than the
    original) – then read the answer again: the suggestion can itself still warn, and setting
-   `primary` without `gray` replaces a gray you set before. Pass `gray` in the same call. *(Flipsite gap – remove when fixed)*
+   `primary` without `gray` replaces a gray you set before. Pass `gray` in the same call. *(Flipsite gap – remove when fixed, flipsite/editor#1955)*
 2. **Assets** – logo, favicon and the images of the pages in scope. Use `assets_import_many` with
    the original URLs (prefer the full-size file, not `-300x200` WordPress thumbnails). Keep the
    alt texts. Collect the new asset ids per original URL. Then set the site's `favicon` (the
@@ -557,7 +560,7 @@ Work in this order:
    body as rich text, category), then `cms_items_create`. Keep the original slugs.
    There is no sample for rooms/accommodation: make one (`image`, `heading`, `slug`, `beds`,
    `description`, `body` richtext with features and policies, `gallery`, `published`) and list it
-   with `news-cards` (remove the date paragraph and the `sortBy: date` of its repeat). *(Flipsite gap – remove when fixed)*
+   with `news-cards` (remove the date paragraph and the `sortBy: date` of its repeat). *(Flipsite gap – remove when fixed, flipsite/editor#1957)*
    Samples that need changing for existing content: `events` requires `date` (make it optional
    with `cms_field_edit` when the source lists events without dates, and hide the date badge of
    `events-list` with a render filter `date notEmpty`, remove its `{starts}–{ends}` row – it shows
@@ -567,7 +570,7 @@ Work in this order:
    `desc` with `_options.length: 3` and call it "Recent events" rather than showing an empty
    "Upcoming events"; the `faq` answer is plain text (change it to `richtext` for answers with
    lists and links); `for-sale` has no `slug`, `body`, `gallery` or pages (add them, a template page,
-   and a "View" link to `{slugUrl}` in `product-for-sale`). *(Flipsite gap – remove when fixed)* Features or amenities shown per page
+   and a "View" link to `{slugUrl}` in `product-for-sale`). *(Flipsite gap – remove when fixed, flipsite/editor#1961)* Features or amenities shown per page
    (facilities of the vans, of the pods…) go in **one** collection with a `group` enum field, each
    list filtered with `_options: { filterField: "group", filterType: "or", filter: ["vans"] }`.
    Cards that link to pages (the "stay with us" cards of a home page) are a small collection from
@@ -590,8 +593,8 @@ Work in this order:
    `cms_items_import` (`validateOnly: true` first) – 58 items of 85 KB in one call, nothing
    retyped. To import again, `cms_collection_empty` and upload the file under a new name. When the
    posts go back years, say in the scope question that the oldest ones cost as much as the new
-   ones. Richtext image `width` is in Tailwind units, not pixels: write the original's width ÷ 4
-   (`"95"` for 380 px) *(Flipsite gap – remove when fixed, flipsite/editor#2281)*.
+   ones. Give a richtext image the original's width with its unit (`"380px"`): a plain
+   number is a Tailwind width (`95` is 380 px).
    Converting WordPress post HTML to rich text blocks – write a small script (scratchpad) and then
    clean up these artefacts before creating items:
    - lightbox images (`<a href="…jpg"><img></a>`) become empty links `[](…jpg)` – turn them into
@@ -613,8 +616,7 @@ Work in this order:
    text columns): build the home page first, compare it with the probe, then reuse it instead of
    building each page from the library –
    - the identical banner becomes a custom section (`custom_component_create`), added to each page
-     with `section_create({ sectionLibraryId: "_component1" })` (*not* `sections_create`, which
-     fails for custom sections *(Flipsite gap – remove when fixed)*). An instance keeps its own
+     with `sections_create` (`sectionLibraryId: "_component1"`, one call for all pages). An instance keeps its own
      style, so the home page can have a taller banner (`min-height` on the instance) than the
      subpages (`min-height` on `_component1`);
    - the content section is copied with `section_create({ duplicate: "<section id>", pageId })`
@@ -655,18 +657,21 @@ Items marked *(Flipsite gap – remove when fixed)* work around something missin
 Flipsite or its MCP server; the rest is lasting migration know-how. When Flipsite fixes a gap,
 delete the marked text instead of keeping both ways.
 
-- **Template pages:** *(Flipsite gap – remove when fixed)* `news-article` (and similar article sections) added to a `<x>/:slug`
-  template page arrive bound to the sample `blog` collection (`_dataSource: "blog.1"`, values
-  `{image}`, `{body}`, `{date}`), and adding them creates a sample `blog` collection. The page then
-  shows sample content (or nothing) even though `page_check` says ok. Fix: set `_dataSource` to
-  `null` and rebind to `{page.image}`, `{page.body}`, `{page.date}` (also in `schemaOrg`), remove
-  the author/avatar byline if the collection has none, then open an item's preview to confirm.
-  Tell the user about the unused `blog` collection instead of deleting it unasked.
-- **Phone buttons:** *(Flipsite gap – remove when fixed)* `header-image`, `hero-logo` and other heroes add a call button bound to
+- **Template pages:** `news-article` (and similar article sections) added to a `<x>/:slug`
+  template page bind themselves to the page's item (`{page.body}`…) when the page's collection
+  has the section's collection id: create the posts collection with `collectionId: "blog"` (any
+  name and page slug). With another id they stay bound to the sample `blog` collection
+  (`_dataSource: "blog.1"`) and add it, and `page_check` still says ok *(Flipsite gap – remove
+  when fixed, flipsite/editor#1938)*: set `_dataSource` to `null` and rebind to `{page.image}`,
+  `{page.body}`, `{page.date}` (also in `schemaOrg`), and tell the user about the unused `blog`
+  collection instead of deleting it unasked. Either way remove the author/avatar byline if the
+  collection has none, point the "All articles" link at the list page, and open an item's
+  preview to confirm.
+- **Phone buttons:** *(Flipsite gap – remove when fixed, flipsite/editor#1941)* `header-image`, `hero-logo` and other heroes add a call button bound to
   `{site.phone}`. Without a phone, `page_check` reports sample data – remove that button (or the
   container holding it) on every such section. With a phone they are fine but not on the original:
   remove them in one `component_edit_many` (`{ componentId: "<header>.container", props: { container: null } }`).
-  `cta-band` and `book-a-tour` add a second, phone button as well: `{ componentId:
+  `cta-band` adds a second, phone button as well: `{ componentId:
   "<cta>.container.container:1", props: { "button:1": null } }`.
 - **Contact form fields:** *(Flipsite gap – remove when fixed)* `contact-form` has first name, last name, email, phone and message.
   Rename labels **and** `_attr.name`/`id`/`for` to match the original form, and delete fields it
@@ -676,17 +681,15 @@ delete the marked text instead of keeping both ways.
   The fields are children of `form.container:N`, read the paths with `component_get`.
 - **Testimonials without photos or ratings:** `trust-testimonials` shows stars (`{rating}`) and a
   photo; remove `icons`, `sr` and `image` when the source reviews have none.
-- **Footer samples:** *(Flipsite gap – remove when fixed)* `footer-columns` adds sample `opening-hours` and `social` collections. Replace
+- **Footer samples:** *(Flipsite gap – remove when fixed, flipsite/editor#1961, #1943)* `footer-columns` adds sample `opening-hours` and `social` collections. Replace
   the column you don't need (a hotel has no opening hours) and delete the unused sample collection
   on a site you just created; edit the social items to the original's profiles.
-- **Breadcrumbs on CMS item pages** *(Flipsite gap – remove when fixed)* show the capitalised slug (`Triklino`), not the item heading:
-  remove the breadcrumb from template page headers.
-- **Menu length:** *(Flipsite gap – remove when fixed)* navigation sections show 4 pages by default (`_options.length` of the `nav`).
+- **Menu length:** *(Flipsite gap – remove when fixed, flipsite/editor#1942)* navigation sections show 4 pages by default (`_options.length` of the `nav`).
   Set it to the original menu's count; Flipsite warns above 5 – keep the original count if that's
   what the site had and mention the warning. Look at the original's screenshot too: themes often
   list more items than fit (8 in the HTML, 6 visible at 1400 px, the rest cut off). Then show the
   visible ones and put the others in a footer column, so every page stays reachable.
-- **Social collection:** *(Flipsite gap – remove when fixed)* navigation/footer sections add a sample `social` collection with Flipsite
+- **Social collection:** *(Flipsite gap – remove when fixed, flipsite/editor#1943)* navigation/footer sections add a sample `social` collection with Flipsite
   links – edit its items to the original's profiles (add/rename, e.g. Messenger → X).
 - **Heading weight and case:** the weight of text is the one its font loads – there is no
   `font-weight`. Load the original's heading weight with `theme_edit` (`fonts.headings.weights`),
@@ -694,18 +697,14 @@ delete the marked text instead of keeping both ways.
 - **Lazy images:** images further down load only when scrolled near: a full-page screenshot
   after one jump to the bottom shows empty boxes. Scroll in steps (`for y in range(0, h, 700)`,
   150 ms each), wait ~1.5 s, then take it – before concluding an image is broken.
-- **PNG/JPG logos render nothing:** *(Flipsite gap – remove when fixed)* navigation, footer and `trust-logos` sections set
-  `image.inlineSvg: true`; with a raster logo the header is empty and `page_check` says ok. Set
-  `inlineSvg: false` on every logo image that isn't an SVG (`navigation…container.image`,
-  `footer…image`, the `trust-logos` repeat), and give partner logos a real height (default 32 px).
-- **Sample collections come back:** *(Flipsite gap – remove when fixed)* `cta-contact`, `contact-map` and `footer-columns` reference
+- **Sample collections come back:** *(Flipsite gap – remove when fixed, flipsite/editor#1961)* `cta-contact`, `contact-map` and `footer-columns` reference
   `opening-hours` (and `contact-map` a sample `contact` collection with Finnish data). Deleting the
   collection while a section still lists `{opening-hours.1.hours}` makes the next section add it
   again: delete those `ul` lists first, then the collection, and edit the `contact` items.
 - **Icons as images:** `service-icon-grid` shows `{icon}` (an icon library path). With uploaded
   PNG/SVG icons, replace its icon component by an `image` `{image}` and style it (`width`/`height`
   96px, `object-fit: contain`); white icons need a `background-color` (the original's colour).
-- **Library layouts aren't the original's layout.** *(Flipsite gap – remove when fixed)* Card grids are 1/2/3 columns: a row of 4–6
+- **Library layouts aren't the original's layout.** *(Flipsite gap – remove when fixed, flipsite/editor#1964)* Card grids are 1/2/3 columns: a row of 4–6
   items on the original (Divi `et_pb_column_1_5`, Elementor columns) needs
   `component_style_edit` on the repeat container (`grid-template-columns: repeat(2,…)`,
   `@md repeat(3,…)`, `@lg repeat(5, minmax(0, 1fr))`). The section `alignment` variant aligns the
@@ -713,7 +712,7 @@ delete the marked text instead of keeping both ways.
   item container `align-items: center; text-align: center`. Outlined boxes are `tiles: none` plus
   `border-width/style/color` and `border-radius: 0` on the item, not the `card` variant. Limit a
   half-width intro with `@lg max-width: 50%` on the section's intro container.
-- **Section intro sizes are shared.** *(Flipsite gap – remove when fixed)* The eyebrow/heading/description of library sections is one
+- **Section intro sizes are shared.** *(Flipsite gap – remove when fixed, flipsite/editor#1964)* The eyebrow/heading/description of library sections is one
   custom component (`_componentSectionLibrary1`, "Section Header"), heading `heading-lg`,
   description `text-lg`. Page builders usually use smaller section headings (Divi 26px h2, 16px
   text): set them once on `_componentSectionLibrary1.heading` / `.paragraph` (it changes every
@@ -748,7 +747,7 @@ delete the marked text instead of keeping both ways.
   shows only one field gets `_options.render: { filterField, filterType: "notEmpty" }` from the
   MCP (it says so in `notes`); give one that combines fields (a button with a text and a link
   field) the rule yourself, or it renders as an empty coloured box.
-- **Rows under a list** *(Flipsite gap – remove when fixed)* (a "Works with …" line, an "OR" rule, a second call to action): add a
+- **Rows under a list** *(Flipsite gap – remove when fixed, flipsite/editor#1964)* (a "Works with …" line, an "OR" rule, a second call to action): add a
   container after the list's container with `margin-top` negative to close the section gap.
   A `divider` is a line; for a rule beside a word give it `height: 1px` and `flex-grow: 1`.
 - **Two columns under one heading:** when the original's heading runs across the full width above
@@ -769,7 +768,7 @@ delete the marked text instead of keeping both ways.
   every section intro, so check the others.
 - **Rows with a date column** (news lists): give the date column a fixed width (`@sm width:
   130px; flex-shrink: 0`), or the titles start at a different x on every row.
-- **Richtext fields in library lists:** *(Flipsite gap – remove when fixed)* `faq-list`/`faq-accordion` bind the answer to a
+- **Richtext fields in library lists:** *(Flipsite gap – remove when fixed, flipsite/editor#1961)* `faq-list`/`faq-accordion` bind the answer to a
   `paragraph`; after changing the `answer` field to richtext, replace that paragraph by a `richtext`
   component with `{answer}`, or the formatting and links are lost.
 - **Text and card colours of the original:** body text follows the theme's gray scale; set
@@ -796,7 +795,7 @@ delete the marked text instead of keeping both ways.
   (`button2: null, button2Action: null, tagline: null`).
 - **Empty sections:** `sectionLibraryId: "empty"` (the string), not `""` – an empty string is
   rejected as missing.
-- **Photo banners as section backgrounds are blurry** *(Flipsite gap – remove when fixed)*: a section
+- **Photo banners as section backgrounds are blurry** *(Flipsite gap – remove when fixed, flipsite/editor#1970)*: a section
   background image (`section_style_edit({ image })`, or the `_bg` of a custom section) is served
   at 512 px (1024 px at 2×), and `image.width` on the section is ignored – a full-width banner
   looks soft on desktop. For a banner without text on it, remove the background
@@ -806,7 +805,7 @@ delete the marked text instead of keeping both ways.
   "responsive" }`, the section `position: relative; overflow: hidden` with the original's
   `min-height`. Don't set `image.alt` through `component_edit` on the section – `"image.alt"`
   replaces the whole `image` child.
-- **Contact form layout and consent** *(Flipsite gap – remove when fixed)*: after deleting the
+- **Contact form layout and consent** *(Flipsite gap – remove when fixed, flipsite/editor#1971)*: after deleting the
   last-name and phone fields of `contact-form`, the remaining fields keep `sm:col-span-2`, so the
   first field sits in a half-width column: make the fields container `display: flex;
   flex-direction: column; align-items: stretch` (`@sm: null`). A consent checkbox added through
