@@ -419,8 +419,7 @@ is complete, but it is the block markup: parse the rendered page instead, it has
 - **Logos** are often inline SVG (`wixui-vector-image`): take the `outerHTML` of the `svg` with
   Playwright, drop the `<defs><style>` that targets `#comp-…`, and check the result is valid XML
   (`xml.dom.minidom.parse`) before uploading: Wix's paths carry their own `fill`, and adding a
-  second one makes the file invalid – the upload then answers `success: true` with an empty file
-  that can't be deleted *(Flipsite gap – remove when fixed, flipsite/editor#1977)*. One logo with
+  second one makes the file invalid – the upload refuses it and names the line. One logo with
   `fill="currentColor"` (the library shows SVG logos inline) works on a dark header and a light
   footer.
 
@@ -444,8 +443,8 @@ is complete, but it is the block markup: parse the rendered page instead, it has
   `contact-overview` section with `iframeSrc: "https://www.google.com/maps?q=<name, address>&output=embed"`.
   Create the `contact` collection first (`sampleId: "contact"`) and **don't pass the `collection`
   prop** – it replaces the card container (flipsite/editor#1575) *(Flipsite gap – remove when fixed)*.
-- **Opening hours** go in the `opening-hours` collection; they render in 24-hour format even on a
-  US site *(Flipsite gap – remove when fixed, flipsite/editor#1978)* – say so. Originals often
+- **Opening hours** go in the `opening-hours` collection; times render in the format of the page's
+  language (12-hour in US English), and Settings > Localization sets another per language. Originals often
   disagree with themselves (the hero says "Tue–Sun 12–9", the footer "Tue–Sat 12–10, Sun 1–9"):
   keep the more detailed one and ask the owner.
 - `hero-image-overlay` requires a button: use the restaurant's two main actions (menu,
@@ -558,8 +557,7 @@ Work in this order:
    events, products, testimonials, FAQs, partners/logos. `cms_collection_samples_list` →
    `cms_collection_create`, always with `collectionId` equal to the `sampleId`
    (`{ sampleId: "blog", collectionId: "blog", name: "News" }`): with only a `name` the id is made
-   from the name (`news`) and the library sections keep looking for `blog`. *(Flipsite gap – remove
-   when fixed, flipsite/editor#1985)* Add fields matching the source (title, slug, date, excerpt, image,
+   from the name (`news`) and the library sections keep looking for `blog`. Add fields matching the source (title, slug, date, excerpt, image,
    body as rich text, category), then `cms_items_create`. Keep the original slugs.
    There is no sample for rooms/accommodation: make one (`image`, `heading`, `slug`, `beds`,
    `description`, `body` richtext with features and policies, `gallery`, `published`) and list it
@@ -589,8 +587,6 @@ Work in this order:
    "zondicons/arrow-right.svg", _options: { render: { filterField: "link", filterType:
    "notEmpty" } } } } }`. `component_edit_many` takes **at most 50 edits** and checks that only
    after the whole payload: split before sending. *(Flipsite gap – remove when fixed, flipsite/editor#1987)*
-   Section names become ids with their punctuation (`planting-seeds,-preserving-heritage`): name
-   sections without commas and apostrophes. *(Flipsite gap – remove when fixed, flipsite/editor#1989)*
    A news archive is the biggest token cost of a migration (69 posts ≈ 200 KB of richtext, all of it
    printed and retyped as tool arguments): write the items to one JSON file in the scratchpad
    (richtext as block arrays, localized fields as `{ "fi": …, "en": … }`), fix the content in the
@@ -750,18 +746,17 @@ delete the marked text instead of keeping both ways.
 - **A list in two columns read top to bottom** (01–06 left, 07–11 right): keep the items in order
   and give the repeat container `@md { grid-template-columns: 1fr 1fr; grid-template-rows:
   repeat(<half>, auto); grid-auto-flow: column }`.
-- **Style values are often presets:** *(Flipsite gap – remove when fixed, flipsite/editor#2014)* `order` (-9999/0/9999), `object-position` (center, top,
-  bottom, left, right), `line-height`, `letter-spacing`, `font-family` (headings, body, body-bold,
-  mono). The error lists the allowed values; pick the nearest.
+- **Style values:** `line-height` and `letter-spacing` take a preset or a length (`28px`, `0.02em`),
+  not a unitless number; `order` any whole number; positions a keyword or a length. `font-family`
+  takes the theme's families (headings, body, body-bold, mono). The error lists the allowed values.
 - **Code in text:** a `<script …>` in a paragraph or CMS text field is shown as text; put a
-  short snippet in backticks for inline code, a longer one in a richtext `codeBlock`. A codeBlock
-  in a narrow card widens it: *(Flipsite gap – remove when fixed, flipsite/editor#2016)* style
-  `….richtext.codeBlock` with `overflow: hidden`, `white-space: pre`, `max-width: 100%`, and the
-  `richtext` and the card `min-width: 0`.
-- **Extras on some items of a list** *(Flipsite gap – remove when fixed, flipsite/editor#2015)* (a button on step 1 only, a code box on step 2, a note): add
-  optional fields to the collection and the components to the repeated item, and give each one
-  `_options.render: { filterField: "<field>", filterType: "notEmpty" }` – a button bound to an
-  empty field still renders as an empty coloured box.
+  short snippet in backticks for inline code, a longer one in a richtext `codeBlock` (it scrolls
+  inside a narrow card).
+- **Extras on some items of a list** (a button on step 1 only, a code box on step 2, a note): add
+  optional fields to the collection and the components to the repeated item. A component that
+  shows only one field gets `_options.render: { filterField, filterType: "notEmpty" }` from the
+  MCP (it says so in `notes`); give one that combines fields (a button with a text and a link
+  field) the rule yourself, or it renders as an empty coloured box.
 - **Rows under a list** *(Flipsite gap – remove when fixed)* (a "Works with …" line, an "OR" rule, a second call to action): add a
   container after the list's container with `margin-top` negative to close the section gap.
   A `divider` is a line; for a rule beside a word give it `height: 1px` and `flex-grow: 1`.
