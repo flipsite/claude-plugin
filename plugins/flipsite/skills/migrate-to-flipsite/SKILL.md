@@ -368,8 +368,8 @@ is complete, but it is the block markup: parse the rendered page instead, it has
   `link` with `_action: "scroll"`, `_target: "{anchor}"`) and the content (`_attr.id:
   "{anchor}"`). Build one page, check it, then `section_create({ duplicate, pageId })` and change
   the two filters. Anchors under a sticky header: `scroll-margin-top: 100px` on the chapter
-  (`component_style_edit`). The sidebar can't mark the chapter in view *(Flipsite gap – remove
-  when fixed, flipsite/editor#2280)*: say so. Give each docs page an `h1` (visually hidden when
+  (`component_style_edit`). Mark the chapter in view by styling the sidebar
+  link's `:target-in-view` state (the same works for one-page menus). Give each docs page an `h1` (visually hidden when
   the original shows none).
 - **Every page is in the HTML once per breakpoint** (desktop, tablet, phone), so a page can have
   several `h1` elements and each text several times. Parse only the breakpoint that is shown at
