@@ -673,7 +673,7 @@ delete the marked text instead of keeping both ways.
   remove them in one `component_edit_many` (`{ componentId: "<header>.container", props: { container: null } }`).
   `cta-band` adds a second, phone button as well: `{ componentId:
   "<cta>.container.container:1", props: { "button:1": null } }`.
-- **Contact form fields:** *(Flipsite gap – remove when fixed)* `contact-form` has first name, last name, email, phone and message.
+- **Contact form fields:** *(Flipsite gap – remove when fixed, flipsite/editor#2306)* `contact-form` has first name, last name, email, phone and message.
   Rename labels **and** `_attr.name`/`id`/`for` to match the original form, and delete fields it
   didn't have. Its phone placeholder is a Finnish number; replace it per language. A consent
   checkbox (GDPR line of Contact Form 7) is a `layout-h` with a `checkbox` (`_attr.name`, `id`,
