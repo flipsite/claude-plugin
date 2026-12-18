@@ -616,9 +616,8 @@ Work in this order:
    An explicit `title` is used as it is: without one the page gets `<name> - <site title>`, with
    one the brand is gone. Keep the original's `… | Brand` titles whole, and check `effectiveTitle`
    in the answer. *(Flipsite gap – remove when fixed, flipsite/editor#1989)*
-   Set `share` (`page_edit`) to the imported asset of the page's original `og:image`. On every CMS
-   template page (`news/:slug`, …) set `share: "{page.image}"`, otherwise every post shares the
-   site's default image instead of its own. *(Flipsite gap – remove when fixed)*
+   Set `share` (`page_edit`) to the imported asset of the page's original `og:image`, except on CMS
+   template pages (`news/:slug`, …): they already share each item's own image (`{page.image}`).
    **Same layout on every page** (the typical theme site: a photo banner, an intro heading, two
    text columns): build the home page first, compare it with the probe, then reuse it instead of
    building each page from the library –
