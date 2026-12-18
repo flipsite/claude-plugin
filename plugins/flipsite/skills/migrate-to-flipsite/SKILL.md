@@ -348,12 +348,10 @@ is complete, but it is the block markup: parse the rendered page instead, it has
   with Figma". `/sitemap.xml` lists every page – but not always: without one, open the home page
   in the headless browser and click every menu item (they have no `href`) to collect the page
   addresses.
-- **Images are AVIF** (`…/_assets/v11/<hash>.avif`, sometimes only a `--w1536` size). Flipsite
-  imports them, but their resized versions are empty and every image renders broken
-  *(Flipsite gap – remove when fixed, flipsite/editor#2274)*. Download them, convert to WebP
-  (`uv run --with pillow python`: `Image.open(p).save(q, "WEBP", quality=90, method=6)`; some
-  `.avif` URLs are really PNGs) and upload the WebPs. Check one image in the preview:
-  `curl -sI <preview>/img/<id>@w480.webp` must be `image/webp`, not `text/html`.
+- **Images are AVIF** (`…/_assets/v11/<hash>.avif`, sometimes only a `--w1536` size). Import
+  them with `assets_import_many` like any image; Flipsite resizes them and publishes AVIF by
+  default (Publish > Advanced options > Image format). Some `.avif` URLs are really PNGs: take
+  the ids from the import result.
 - **Languages as twin pages:** Figma Sites has no languages, so a bilingual site is two sets of
   pages (`/user-guide/` and `/user-guide-en/`) joined by a language toggle. Migrate them as one
   page with two languages: `page_edit({ slug: { en: "user-guide-en" }, redirect: false })` keeps
@@ -366,9 +364,8 @@ is complete, but it is the block markup: parse the rendered page instead, it has
   containers repeating the collection filtered on `page`: the sidebar (`position: sticky`,
   `link` with `_action: "scroll"`, `_target: "{anchor}"`) and the content (`_attr.id:
   "{anchor}"`). Build one page, check it, then `section_create({ duplicate, pageId })` and change
-  the two filters. Anchors under a sticky header: `padding-top: 100px; margin-top: -100px` on the
-  chapter (`scroll-margin-top` can't be set *(Flipsite gap – remove when fixed,
-  flipsite/editor#2278)*). The sidebar can't mark the chapter in view *(Flipsite gap – remove
+  the two filters. Anchors under a sticky header: `scroll-margin-top: 100px` on the chapter
+  (`component_style_edit`). The sidebar can't mark the chapter in view *(Flipsite gap – remove
   when fixed, flipsite/editor#2280)*: say so. Give each docs page an `h1` (visually hidden when
   the original shows none).
 - **Every page is in the HTML once per breakpoint** (desktop, tablet, phone), so a page can have
@@ -409,8 +406,8 @@ is complete, but it is the block markup: parse the rendered page instead, it has
 - **Images:** `assets_import` gets **403 Forbidden** from `static.wixstatic.com` (Wix blocks
   Flipsite's servers, the same URL works from the user's machine) *(Flipsite gap – remove when
   fixed, flipsite/editor#1577)*. Download the originals with curl (`/media/<id>`, without the
-  `/v1/fill/…` part, is the full upload) and upload each with `assets_upload_url` + `curl -F` – one
-  link per file, ask for all links in one turn and run the uploads in one parallel shell loop.
+  `/v1/fill/…` part, is the full upload) and upload them with `assets_upload_url({ filenames })` – all
+  links in one call – and one parallel shell loop of `curl -F`.
 - **Wix stock media may not be moved.** Free Wix media is licensed for use on Wix only (Wix's
   "Free Wix Media Terms of Use"). Media ids with the prefix `11062b_`, and ids without an account
   prefix (`a6e6b2b0a74f….jpg`), are Wix's library; the site's own uploads have an account prefix
@@ -515,8 +512,8 @@ Work in this order:
    (Google Fonts links, `font-family`) from the original. `theme_get` → `theme_edit`. WordPress
    themes often inline their CSS through a cache plugin (`wp-content/litespeed/css/…`): download
    the stylesheets and count `#rrggbb` and `font-family`. A system font stack (`PingFang SC`,
-   `-apple-system`, `Segoe UI`) is not a Google font: don't pick a CJK Google font for it (~1 MB,
-   see Step 8), pick a small Latin family. When `theme_edit` warns that text on a
+   `-apple-system`, `Segoe UI`) is not a Google font: set the
+   family `system-ui` in `theme_edit`, not a CJK Google font (~1 MB, see Step 8). When `theme_edit` warns that text on a
    colour isn't readable, take the darker colour it suggests (better accessibility than the
    original) – then read the answer again: the suggestion can itself still warn, and setting
    `primary` without `gray` replaces a gray you set before. Pass `gray` in the same call. *(Flipsite gap – remove when fixed)*
@@ -530,11 +527,10 @@ Work in this order:
    no favicon or share image (a new site, a redesign), make them: the logo mark on a transparent
    square for the favicon, and the logo, a headline and the brand colours on 1200×630 for the share
    image. Render HTML with headless Playwright and upload the files with `assets_upload_url`.
-   Many local files (converted images, captures, videos) need one link each *(Flipsite gap –
-   remove when fixed, flipsite/editor#2277)*: ask for 25 links in one turn of parallel calls,
-   write the tokens to a file, and upload with one loop (`paste -d' ' files.txt tokens.txt |
-   while read f t; do curl -s -F "file=@$f" "https://app.flipsite.io/assets-upload/$t"; done`).
-   The links expire after about an hour. PNGs are stored as `.webp`: take the ids from the answers.
+   Many local files (captures, videos): get all links in one call,
+   `assets_upload_url({ filenames: [...] })` (up to 100, each valid for 15 minutes), and upload
+   them in one shell loop with the `curl` command of the answer. PNGs are stored as `.webp`: take
+   the ids from the upload answers.
    On WordPress:
    - Stripping the `-WxH` suffix gives the original upload, which can be over the 10 MB import
      limit (10–20 MB camera files are common). `curl -sI` every URL first – **at most 4 in
@@ -610,7 +606,7 @@ Work in this order:
 4. **Pages** – `page_create` per page in scope with the original slug, title and meta description.
    An explicit `title` is used as it is: without one the page gets `<name> - <site title>`, with
    one the brand is gone. Keep the original's `… | Brand` titles whole, and check `effectiveTitle`
-   in the answer. *(Flipsite gap – remove when fixed, flipsite/editor#1989)*
+   in the answer.
    Set `share` (`page_edit`) to the imported asset of the page's original `og:image`, except on CMS
    template pages (`news/:slug`, …): they already share each item's own image (`{page.image}`).
    **Same layout on every page** (the typical theme site: a photo banner, an intro heading, two
@@ -724,25 +720,20 @@ delete the marked text instead of keeping both ways.
   section, which is what you want). A section whose heading differs (a 60px banner) gets a plain
   `heading` instead of the slot.
 - **Rows of similar items** (four facts, five tiles, three steps, two plans): put them in a small
-  CMS collection and a library section that repeats it. Static siblings have to be styled one by one
-  (`…container`, `…container:1`, `…container:2` each). *(Flipsite gap – remove when fixed,
-  flipsite/editor#2011)* Components added with `component_add`, also the ones nested in its
+  CMS collection and a library section that repeats it. Static siblings that look the same get
+  their style in one call: `component_style_edit({ componentIds: ["…container", "…container:1",
+  "…container:2"], style })` (up to 50). Components added with `component_add`, also the ones nested in its
   props, inherit the shared style of their type; set `inherits` with `component_style_edit`, not
   in props. A container with `_repeat` repeats its **children**: for rows that alternate (image
   left, then right) put `_repeat` on a wrapper with one row container inside, and style the row
   with `:even { @lg: { flex-direction: row-reverse } }` – `:even` on the container that has the
   `_repeat` never applies.
 - **Build containers in one call:** `component_add` a container **with** its children in its
-  props (`{ heading: {…}, container: { link: {…}, "link:1": {…} } }`). An empty container
-  disappears after the next change *(Flipsite gap – remove when fixed, flipsite/editor#2276)*.
-- **Icons must exist:** an icon path that isn't in the set (`bootstrap-icons/figma.svg`) is
-  accepted and renders nothing *(Flipsite gap – remove when fixed, flipsite/editor#2275)*. Brand
-  logos are in `simple-icons/<name>.svg`. After adding icons, `curl` the preview and grep for
-  `#empty`. An icon after the text of a button goes before it with `flex-direction:
+  props (`{ heading: {…}, container: { link: {…}, "link:1": {…} } }`) – one call instead of one
+  per child.
+- **Icons:** brand logos are in `simple-icons/<name>.svg`. An unknown icon path is refused, and
+  the error names the closest icons: pick one of them. An icon after the text of a button goes before it with `flex-direction:
   row-reverse` on the button.
-- **CJK titles:** the title and description checks count a Chinese or Japanese character as one,
-  so normal CJK titles (20–30 characters) are "too short" *(Flipsite gap – remove when fixed,
-  flipsite/editor#2279)*. Don't pad them; say why the warnings stay.
 - **A list in two columns read top to bottom** (01–06 left, 07–11 right): keep the items in order
   and give the repeat container `@md { grid-template-columns: 1fr 1fr; grid-template-rows:
   repeat(<half>, auto); grid-auto-flow: column }`.
@@ -829,8 +820,8 @@ delete the marked text instead of keeping both ways.
    Neither checks share data: `curl` the home page, one normal page and one item of each template
    page in the preview and in the original, and compare `og:image`, `og:title`,
    `og:description`, the favicon and `theme-color`
-   (`grep -oiE '<(meta[^>]*(og:|theme-color)[^>]*|link[^>]*icon[^>]*)>'`). No `<link rel="icon">`
-   means the site's `favicon` isn't set. *(Flipsite gap – remove when fixed, flipsite/editor#2225)*
+   (`grep -oiE '<(meta[^>]*(og:|theme-color)[^>]*|link[^>]*icon[^>]*)>'`). `site_check` warns
+   when the favicon or the default share image is missing.
 2. **Measure, don't eyeball.** Run the layout probe on the original page and on the preview of
    the same page, and compare the lines section by section. Two ways, the same output:
    - **Without a browser extension (default, works for everyone):**
@@ -911,9 +902,8 @@ both sites the same way, mobile, and compare.
 3. **Fix what the report finds before reporting it**, then measure again. The usual finds:
    - Fonts heavier than the images: a CJK Google font (Noto Sans SC/JP/KR) is ~1 MB in dozens of
      slices and makes LCP several seconds slower. When the original uses the system font
-     (`PingFang SC`, `Microsoft YaHei`, `Hiragino`), pick a small Latin family (Inter) in
-     `theme_edit`: CJK text falls back to the system font through `system-ui`. There is no
-     "system font" option *(Flipsite gap – remove when fixed, flipsite/editor#2282)*.
+     (`PingFang SC`, `Microsoft YaHei`, `Hiragino`), set the family `system-ui` in `theme_edit`
+     (nothing is downloaded; `theme_edit` warns about CJK Google fonts).
    - Load fewer weights: only the ones the design uses.
    - `color-contrast`: muted footer and caption colours of the original often miss 4.5:1; take
      the nearest colour that passes and say so.
