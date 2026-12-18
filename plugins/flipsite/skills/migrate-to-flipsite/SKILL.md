@@ -343,8 +343,34 @@ is complete, but it is the block markup: parse the rendered page instead, it has
 
 ### Figma Sites
 
-- **Recognise it:** a `*.figma.site` address or `data-breakpoint-id` attributes. `/sitemap.xml`
-  lists every page. Often there is no `robots.txt`.
+- **Recognise it:** a `*.figma.site` address or `data-breakpoint-id` attributes; on a custom
+  domain the HTML has `figma` in its script and font URLs and the default description "Created
+  with Figma". `/sitemap.xml` lists every page – but not always: without one, open the home page
+  in the headless browser and click every menu item (they have no `href`) to collect the page
+  addresses.
+- **Images are AVIF** (`…/_assets/v11/<hash>.avif`, sometimes only a `--w1536` size). Flipsite
+  imports them, but their resized versions are empty and every image renders broken
+  *(Flipsite gap – remove when fixed, flipsite/editor#2274)*. Download them, convert to WebP
+  (`uv run --with pillow python`: `Image.open(p).save(q, "WEBP", quality=90, method=6)`; some
+  `.avif` URLs are really PNGs) and upload the WebPs. Check one image in the preview:
+  `curl -sI <preview>/img/<id>@w480.webp` must be `image/webp`, not `text/html`.
+- **Languages as twin pages:** Figma Sites has no languages, so a bilingual site is two sets of
+  pages (`/user-guide/` and `/user-guide-en/`) joined by a language toggle. Migrate them as one
+  page with two languages: `page_edit({ slug: { en: "user-guide-en" }, redirect: false })` keeps
+  the second address. The home page has no slug per language *(Flipsite gap – remove when fixed,
+  flipsite/editor#1954)*: redirect the twin (`home-en`) to `en`.
+- **Docs layouts** (a sticky sidebar of chapters beside a long scrolling content column): put
+  the chapters of all such pages in **one** collection (`heading`, `anchor`, `page` enum,
+  localizable `body` richtext) and import it as a JSON file (`cms_items_import`). On each page
+  an empty section holds a grid (`@lg grid-template-columns: 240px minmax(0,1fr)`) with two
+  containers repeating the collection filtered on `page`: the sidebar (`position: sticky`,
+  `link` with `_action: "scroll"`, `_target: "{anchor}"`) and the content (`_attr.id:
+  "{anchor}"`). Build one page, check it, then `section_create({ duplicate, pageId })` and change
+  the two filters. Anchors under a sticky header: `padding-top: 100px; margin-top: -100px` on the
+  chapter (`scroll-margin-top` can't be set *(Flipsite gap – remove when fixed,
+  flipsite/editor#2278)*). The sidebar can't mark the chapter in view *(Flipsite gap – remove
+  when fixed, flipsite/editor#2280)*: say so. Give each docs page an `h1` (visually hidden when
+  the original shows none).
 - **Every page is in the HTML once per breakpoint** (desktop, tablet, phone), so a page can have
   several `h1` elements and each text several times. Parse only the breakpoint that is shown at
   desktop width: the `[data-breakpoint-id]` element that has a size at 1440 px (`getBoundingClientRect().height > 0`). Take
@@ -503,6 +529,11 @@ Work in this order:
    no favicon or share image (a new site, a redesign), make them: the logo mark on a transparent
    square for the favicon, and the logo, a headline and the brand colours on 1200×630 for the share
    image. Render HTML with headless Playwright and upload the files with `assets_upload_url`.
+   Many local files (converted images, captures, videos) need one link each *(Flipsite gap –
+   remove when fixed, flipsite/editor#2277)*: ask for 25 links in one turn of parallel calls,
+   write the tokens to a file, and upload with one loop (`paste -d' ' files.txt tokens.txt |
+   while read f t; do curl -s -F "file=@$f" "https://app.flipsite.io/assets-upload/$t"; done`).
+   The links expire after about an hour. PNGs are stored as `.webp`: take the ids from the answers.
    On WordPress:
    - Stripping the `-WxH` suffix gives the original upload, which can be over the 10 MB import
      limit (10–20 MB camera files are common). `curl -sI` every URL first – **at most 4 in
@@ -560,10 +591,14 @@ Work in this order:
    sections without commas and apostrophes. *(Flipsite gap – remove when fixed, flipsite/editor#1989)*
    `cms_items_create` answers with every item in full: create big batches once and don't repeat. *(Flipsite gap – remove when fixed, flipsite/editor#1956, #1972)*
    A news archive is the biggest token cost of a migration (69 posts ≈ 200 KB of richtext, all of it
-   printed and retyped as tool arguments): write the items to JSON files in the scratchpad, split
-   them into batches of ~22 KB (larger shell output gets cut off), and fix the content in the script
-   before printing, not by hand while retyping. When the posts go back years, say in the scope
-   question that the oldest ones cost as much as the new ones.
+   printed and retyped as tool arguments): write the items to one JSON file in the scratchpad
+   (richtext as block arrays, localized fields as `{ "fi": …, "en": … }`), fix the content in the
+   script, upload the file with `assets_upload_url` + `curl -F` and load it with
+   `cms_items_import` (`validateOnly: true` first) – 58 items of 85 KB in one call, nothing
+   retyped. To import again, `cms_collection_empty` and upload the file under a new name. When the
+   posts go back years, say in the scope question that the oldest ones cost as much as the new
+   ones. Richtext image `width` is in Tailwind units, not pixels: write the original's width ÷ 4
+   (`"95"` for 380 px) *(Flipsite gap – remove when fixed, flipsite/editor#2281)*.
    Converting WordPress post HTML to rich text blocks – write a small script (scratchpad) and then
    clean up these artefacts before creating items:
    - lightbox images (`<a href="…jpg"><img></a>`) become empty links `[](…jpg)` – turn them into
@@ -698,7 +733,21 @@ delete the marked text instead of keeping both ways.
   (`…container`, `…container:1`, `…container:2` each). *(Flipsite gap – remove when fixed,
   flipsite/editor#2011)* Components added with `component_add`, also the ones nested in its
   props, inherit the shared style of their type; set `inherits` with `component_style_edit`, not
-  in props.
+  in props. A container with `_repeat` repeats its **children**: for rows that alternate (image
+  left, then right) put `_repeat` on a wrapper with one row container inside, and style the row
+  with `:even { @lg: { flex-direction: row-reverse } }` – `:even` on the container that has the
+  `_repeat` never applies.
+- **Build containers in one call:** `component_add` a container **with** its children in its
+  props (`{ heading: {…}, container: { link: {…}, "link:1": {…} } }`). An empty container
+  disappears after the next change *(Flipsite gap – remove when fixed, flipsite/editor#2276)*.
+- **Icons must exist:** an icon path that isn't in the set (`bootstrap-icons/figma.svg`) is
+  accepted and renders nothing *(Flipsite gap – remove when fixed, flipsite/editor#2275)*. Brand
+  logos are in `simple-icons/<name>.svg`. After adding icons, `curl` the preview and grep for
+  `#empty`. An icon after the text of a button goes before it with `flex-direction:
+  row-reverse` on the button.
+- **CJK titles:** the title and description checks count a Chinese or Japanese character as one,
+  so normal CJK titles (20–30 characters) are "too short" *(Flipsite gap – remove when fixed,
+  flipsite/editor#2279)*. Don't pad them; say why the warnings stay.
 - **A list in two columns read top to bottom** (01–06 left, 07–11 right): keep the items in order
   and give the repeat container `@md { grid-template-columns: 1fr 1fr; grid-template-rows:
   repeat(<half>, auto); grid-auto-flow: column }`.
