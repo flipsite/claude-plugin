@@ -56,7 +56,7 @@ def launch(p):
         return p.chromium.launch()
 
 
-def probe(page, url, name, out, width, section, styles):
+def probe(page, url, name, out, width, section, styles, reveal=False):
     page.set_viewport_size({"width": width, "height": 900})
     try:
         page.goto(url, wait_until="networkidle", timeout=25000)
@@ -73,6 +73,12 @@ def probe(page, url, name, out, width, section, styles):
         page.wait_for_timeout(120)
     page.evaluate("window.scrollTo(0, 0)")
     page.wait_for_timeout(800)
+    if reveal:
+        # Scroll-in animations (Figma Sites, Framer, Webflow, Flipsite :offscreen) keep everything
+        # below the fold at opacity 0, so a full-page shot is blank. A viewport as tall as the page
+        # puts every element in view. It also stretches 100vh heroes, so it is opt-in.
+        page.set_viewport_size({"width": width, "height": min(height, 16000)})
+        page.wait_for_timeout(4000)
     page.evaluate(PROBE)
     lines = page.evaluate("window.__layout")
     page.screenshot(path=str(out / f"{name}.png"), full_page=True)
@@ -108,6 +114,8 @@ def main():
     ap.add_argument("--section", help="also screenshot one section: its number in the probe output, or a text in it "
                     "(e.g. \"Camping Pitches\") to get the same section of both pages")
     ap.add_argument("--styles", help="CSS selector to print the computed styles of")
+    ap.add_argument("--reveal", action="store_true",
+                    help="show content that fades in on scroll (blank screenshots otherwise); stretches 100vh sections")
     a = ap.parse_args()
     out = pathlib.Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -117,7 +125,7 @@ def main():
         browser = launch(p)
         page = browser.new_page()
         for name, url in zip(names, a.urls):
-            results[name] = probe(page, url, name, out, a.width, a.section, a.styles)
+            results[name] = probe(page, url, name, out, a.width, a.section, a.styles, a.reveal)
         browser.close()
     for name in names:
         lines, shots, style = results[name]
