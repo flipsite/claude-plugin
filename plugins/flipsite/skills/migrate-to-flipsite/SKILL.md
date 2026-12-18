@@ -213,8 +213,34 @@ module, not with regexes.
   - Compare the original's computed styles (`layout_probe.py --styles "<selector>"`, or
     `getComputedStyle` in Claude in Chrome)
     for font size, weight, colours and button padding/radius, and set `shared:button` to them.
-- **Sliders** *(Flipsite gap – remove when fixed)* have no Flipsite component, but users notice when one is missing. Rebuild them
-  with page code (`site_code_edit({ pageId, headEnd/bodyEnd })`) and `_attr.id`s on components:
+- **Carousels** (a row of screens, cards or reviews with prev/next arrows, no scrollbar) are built
+  from the library, without page code. Users notice a plain scrolling row with a scrollbar at once.
+  - `section_create` the `gallery-slideshow` section on the page as a temporary section. Then
+    `component_sort` its `gallery` (the scrolling row, `_attr: { "data-scroll-target": true }`)
+    and its arrow container (`<section>.container:1.container`: buttons with
+    `_action: "scrollLeft"`/`"scrollRight"`) to where the original row is. Finally
+    `section_delete` the temporary section. Moving keeps the hidden scrollbar, the smooth
+    scrolling and the snapping (in `raw`). `component_style_edit` can't set them
+    *(Flipsite gap – remove when fixed, flipsite/editor#2272)*.
+  - Bind the gallery to a collection with `_schemaPreset: null, _schema: null,
+    _repeat: "<collection>"`, a filter in `_options`, **and `_options.imageField: "image"`**.
+    Without `imageField` the gallery renders no items, and `page_check` still says ok. Set the item
+    with `container: { image: { value: "{image}", alt: "…" }, container: null }` (the second
+    `container: null` removes the caption).
+  - The arrows move the first `[data-scroll-target]` of their **section**. With two carousels in
+    one section, give each gallery an `_attr.id` and its buttons `_attr["aria-controls"]`.
+  - One arrow click scrolls the row's width. For one slide per click, give the items
+    `width: 100%; min-width: 100%`. For several per view, keep `width: auto`. Put the side padding
+    on the items (`:first` `padding-left`, `:last` `padding-right`), not on the gallery: padding on
+    the gallery throws the scroll positions off by its width. For arrows over the row, use a
+    wrapper with `position: relative; overflow: hidden`, and give the arrow container
+    `position: absolute; top: 50%; left/right: 0; margin-top: -20px; justify-content:
+    space-between`.
+  - Check it with Playwright. After a click on the arrow, the gallery's `scrollLeft` must change.
+    Its `offsetHeight - clientHeight` must be 0, which means no scrollbar.
+- **Hero sliders** *(Flipsite gap – remove when fixed)* (several photos with captions that fade into
+  each other) have no Flipsite component. Rebuild them with page code
+  (`site_code_edit({ pageId, headEnd/bodyEnd })`, a paid-plan feature) and `_attr.id`s on components:
   - Hero slider (Slider Revolution `rs-slide`, Divi/Elementor sliders): read the slides' images,
     captions and `data-panzoom` (e.g. `d:10000;ss:100;se:110%` = 10 s zoom 100→110%). Add one
     `image` per slide to the hero section (`position: absolute`, full size, `object-fit: cover`,
@@ -224,14 +250,24 @@ module, not with regexes.
     captions share one grid cell (`grid-area: 1/1`), one `@keyframes` fades each slide in and out
     (24 s cycle, delays 0/8/16 s, the first with a negative delay so it shows at once), another
     zooms it, and `@media (prefers-reduced-motion: reduce)` shows only the first slide.
-  - Testimonial/logo slider: give the repeat container an id, `display: flex`, `overflow-x: auto`,
-    items `flex-shrink: 0; width: 100%`; in page code add `scroll-snap-type: x mandatory`, hide the
-    scrollbar, and a small script that adds prev/next buttons (`aria-label`) and autoplays (paused
-    on hover, off with reduced motion). Check it with Playwright: computed `opacity`/`transform`
-    over time, and a click on the arrow.
+  - An autoplaying testimonial or logo slider needs page code for the autoplay only (paused on
+    hover, off with reduced motion). Build the carousel itself as above.
 - **Sticky header** *(Flipsite gap – remove when fixed)* (the menu stays on top when scrolling): there is no setting; give the header's
   navigation section `position: sticky; top: 0; z-index: 50; background-color` with
   `component_style_edit`. A header that changes when scrolled (smaller logo) needs page code.
+- **Scroll-in animations** (texts and images fade and rise as they come into view, common on
+  Figma Sites, Framer and Webflow) can be rebuilt. First measure the original with Playwright: read
+  the `opacity` and `transform` of an element below the fold (and of its parents) on load, then
+  again after scrolling to it, e.g. `0` and `translateY(24px)` → `1` and `none`. Then set it once
+  for the whole site with the `:offscreen` state on the shared styles:
+  `component_style_edit("shared:text")` and `("shared:heading")` with `{ position: "relative",
+  top: "0", transition-property: "all", transition-duration: "600ms",
+  transition-timing-function: "ease-out", ":offscreen": { opacity: "0", top: "24px" } }`. There
+  is no `transform` or `translate`, so the rise uses `top` *(Flipsite gap – remove when fixed,
+  flipsite/editor#2273)*. `top: "0"` at rest is needed: without it the text jumps instead of
+  gliding. Content in view on load shows at once. Do the same on an image or a container that
+  animates. Check it with Playwright: sample `opacity` and `top` every 60 ms after scrolling to an
+  element.
 - **What has no equivalent** (say so in the report): icon fonts (`data-icon`, ETmodules – use
   bootstrap icons or the uploaded PNG/SVG icons), parallax.
 - **Repeated blocks** that the builder pastes into many pages ("Opening & Closing Dates",
@@ -269,7 +305,7 @@ is complete, but it is the block markup: parse the rendered page instead, it has
 ### Sites that are not WordPress (Next.js, Webflow, Framer, Wix, hand-made)
 
 - **Platform hints:** `x-powered-by` and the HTML (`_next/`, `__NEXT_DATA__` → Next.js;
-  `webflow`, `framerusercontent`, `wixstatic`, `squarespace`). The sitemap is usually
+  `webflow`, `framerusercontent`, `wixstatic`, `squarespace`, `*.figma.site` → Figma Sites). The sitemap is usually
   `/sitemap.xml`; group its URLs by the first path segment to find the collections
   (`/blog/*`, `/use-cases/*`, `/compare/*` → one CMS collection with a template page each).
 - **Content:** most of these render on the server – `curl` the page and parse `main > section`.
@@ -304,6 +340,27 @@ is complete, but it is the block markup: parse the rendered page instead, it has
   (`bootstrap-icons/play-circle-fill.svg`). Style the youtube component `position: relative` and its
   `.playIcon` `position: absolute; top/right/bottom/left: 0; margin: auto; width/height: 72px;
   z-index: 10; color: #ffffff`.
+
+### Figma Sites
+
+- **Recognise it:** a `*.figma.site` address or `data-breakpoint-id` attributes. `/sitemap.xml`
+  lists every page. Often there is no `robots.txt`.
+- **Every page is in the HTML once per breakpoint** (desktop, tablet, phone), so a page can have
+  several `h1` elements and each text several times. Parse only the breakpoint that is shown at
+  desktop width: the `[data-breakpoint-id]` element that has a size at 1440 px (`getBoundingClientRect().height > 0`). Take
+  the phone layout from the phone breakpoint (or the probe with `--width 390`).
+- **Menu items are often not links.** They scroll to a section with JavaScript and have no
+  `href`. Map each label to the section it scrolls to and make it a `scroll` action to that
+  section's id. Case-study pages are often linked from nowhere but the sitemap: migrate them, and
+  link them from the menu or the work section only if the original does.
+- **Titles, descriptions and alt texts are usually defaults.** Every page has the same title and
+  description, and images have the alt text "Image" or none. Write a title, a description and alt
+  texts per page and image, and say so in the report: it is an SEO gain.
+- **Content fades in on scroll**, so a headless full-page screenshot is blank below the fold. Run
+  the layout probe with `--reveal` (see Step 6). Rebuild the animation with `:offscreen` (see
+  "Scroll-in animations" above), and the image rows with arrows as carousels (see "Carousels").
+- **Addresses with a trailing slash redirect** (`/case/` → `/case`, 307). Flipsite pages have the
+  same addresses without the slash, so no redirects are needed.
 
 ### Wix
 
@@ -740,7 +797,9 @@ delete the marked text instead of keeping both ways.
      screenshots (common cookie banners hidden). A font shown as `Open Sans!>browser default`
      is declared but never loaded – match the fallback that rendered, not the declared name; `--section "Camping Pitches"` also saves that section of both pages side by side
      to `Read`, `--styles ".et_pb_button_3"` prints the computed font, colours, padding and
-     border of an element, `--width 390` checks the mobile layout. Without `uv`:
+     border of an element, `--width 390` checks the mobile layout. `--reveal` shows content that
+     fades in on scroll. Without it, such screenshots are blank below the fold. It also stretches
+     sections that are `100vh` high, so compare their heights without it. Without `uv`:
      `pip install playwright` and `python scripts/layout_probe.py …`.
    - **With Claude in Chrome:** paste `scripts/layout_probe.js` into `javascript_tool` on each
      page (desktop width) and read further lines with `window.__layout.slice(4, 8).join('\n')`.
