@@ -658,19 +658,13 @@ Flipsite or its MCP server; the rest is lasting migration know-how. When Flipsit
 delete the marked text instead of keeping both ways.
 
 - **Template pages:** `news-article` (and similar article sections) added to a `<x>/:slug`
-  template page bind themselves to the page's item (`{page.body}`…) when the page's collection
-  has the section's collection id: create the posts collection with `collectionId: "blog"` (any
-  name and page slug). With another id they stay bound to the sample `blog` collection
-  (`_dataSource: "blog.1"`) and add it, and `page_check` still says ok *(Flipsite gap – remove
-  when fixed, flipsite/editor#1938)*: set `_dataSource` to `null` and rebind to `{page.image}`,
-  `{page.body}`, `{page.date}` (also in `schemaOrg`), and tell the user about the unused `blog`
-  collection instead of deleting it unasked. Either way remove the author/avatar byline if the
-  collection has none, point the "All articles" link at the list page, and open an item's
-  preview to confirm.
-- **Phone buttons:** *(Flipsite gap – remove when fixed, flipsite/editor#1941)* `header-image`, `hero-logo` and other heroes add a call button bound to
-  `{site.phone}`. Without a phone, `page_check` reports sample data – remove that button (or the
-  container holding it) on every such section. With a phone they are fine but not on the original:
-  remove them in one `component_edit_many` (`{ componentId: "<header>.container", props: { container: null } }`).
+  template page bind themselves to the page's item (`{page.body}`…). Remove the
+  author/avatar byline if the collection has none, point the "All articles" link at the list
+  page, and open an item's preview to confirm.
+- **Phone buttons:** `header-image`, `hero-logo` and other heroes add a call button bound to
+  `{site.phone}` when the site has a phone (without one, `section_create` leaves it out and
+  says so in `added.leftOut`). It is not on the original: remove it in one `component_edit_many`
+  (`{ componentId: "<header>.container", props: { container: null } }`).
   `cta-band` adds a second, phone button as well: `{ componentId:
   "<cta>.container.container:1", props: { "button:1": null } }`.
 - **Contact form fields:** *(Flipsite gap – remove when fixed, flipsite/editor#2306)* `contact-form` has first name, last name, email, phone and message.
